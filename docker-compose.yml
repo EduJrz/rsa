@@ -1,0 +1,46 @@
+services:
+
+  # ── Base de datos MySQL ────────────────────────────────────────────────────
+  db:
+    image: mysql:8.0
+    container_name: rsa-demo-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: rsa_demo
+    ports:
+      - "3308:3306"
+    volumes:
+      - db-data:/var/lib/mysql # datos de MySQL persisten entre reinicios
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Aplicación Spring Boot ────────────────────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rsa-demo-app
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      # Sobreescribe application.properties para apuntar al contenedor de BD
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/rsa_demo?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      # Las llaves PEM se guardan en el volumen montado en /app/keys
+      RSA_PUBLIC_KEY_PATH: /app/keys/public_key.pem
+      RSA_PRIVATE_KEY_PATH: /app/keys/private_key.pem
+    volumes:
+      - rsa-keys:/app/keys # persiste public_key.pem y private_key.pem
+    depends_on:
+      db:
+        condition: service_healthy # espera a que MySQL esté listo antes de arrancar
+
+volumes:
+  db-data:
+  rsa-keys:

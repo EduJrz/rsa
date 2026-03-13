@@ -1,0 +1,152 @@
+{
+  "info": {
+    "name": "RSA Demo API",
+    "description": "Colección de pruebas para el API de cifrado JWE. Base URL: http://localhost:8080",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "message_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Cifrar mensaje",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Respuesta tiene id y encrypted', () => {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.have.property('id');",
+              "    pm.expect(body).to.have.property('encrypted');",
+              "    pm.expect(body.encrypted).to.include('.');",
+              "    // Guarda el id para usarlo en los siguientes requests",
+              "    pm.collectionVariables.set('message_id', body.id);",
+              "});",
+              "pm.test('Token JWE tiene 5 partes', () => {",
+              "    const token = pm.response.json().encrypted;",
+              "    pm.expect(token.split('.').length).to.eql(5);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/encrypt",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"Hola mundo desde Postman\"\n}"
+        }
+      }
+    },
+    {
+      "name": "2. Descifrar por ID (happy path)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Respuesta tiene message', () => {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.have.property('message');",
+              "    pm.expect(body.message).to.eql('Hola mundo desde Postman');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/decrypt/{{message_id}}"
+      }
+    },
+    {
+      "name": "3. Descifrar ID inexistente (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 404', () => pm.response.to.have.status(404));",
+              "pm.test('Respuesta de error tiene status y message', () => {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.status).to.eql(404);",
+              "    pm.expect(body).to.have.property('message');",
+              "    pm.expect(body).to.have.property('timestamp');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/decrypt/99999"
+      }
+    },
+    {
+      "name": "4. Listar todos los mensajes",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200', () => pm.response.to.have.status(200));",
+              "pm.test('Respuesta es un array', () => {",
+              "    pm.expect(pm.response.json()).to.be.an('array');",
+              "});",
+              "pm.test('Cada mensaje tiene encryptedMessage', () => {",
+              "    const list = pm.response.json();",
+              "    if (list.length > 0) {",
+              "        pm.expect(list[0]).to.have.property('encryptedMessage');",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/messages"
+      }
+    },
+    {
+      "name": "5. Cifrar mensaje largo (>245 bytes)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 — JWE soporta mensajes largos', () => pm.response.to.have.status(200));",
+              "pm.test('Token generado correctamente', () => {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.encrypted.split('.').length).to.eql(5);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/encrypt",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\n}"
+        }
+      }
+    }
+  ]
+}
