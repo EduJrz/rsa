@@ -1,16 +1,18 @@
 package com.example.rsa_demo.util;
 
 import com.nimbusds.jose.EncryptionMethod;
+import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWEAlgorithm;
 import com.nimbusds.jose.JWEHeader;
 import com.nimbusds.jose.JWEObject;
 import com.nimbusds.jose.Payload;
 import com.nimbusds.jose.crypto.RSADecrypter;
 import com.nimbusds.jose.crypto.RSAEncrypter;
+import com.example.rsa_demo.exception.EncryptionException;
 import org.springframework.stereotype.Component;
 
-import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
+import java.text.ParseException;
 
 @Component
 public class JWEUtil {
@@ -26,17 +28,20 @@ public class JWEUtil {
      *
      * @param plainText texto plano a cifrar
      * @return token JWE serializado (5 partes separadas por '.')
-     * @throws Exception si el proceso de cifrado falla
      */
-    public String encrypt(String plainText) throws Exception {
-        JWEHeader header = new JWEHeader(
-                JWEAlgorithm.RSA_OAEP_256,
-                EncryptionMethod.A256GCM);
+    public String encrypt(String plainText) {
+        try {
+            JWEHeader header = new JWEHeader(
+                    JWEAlgorithm.RSA_OAEP_256,
+                    EncryptionMethod.A256GCM);
 
-        JWEObject jweObject = new JWEObject(header, new Payload(plainText));
-        jweObject.encrypt(new RSAEncrypter((RSAPublicKey) rsaUtil.getPublicKey()));
+            JWEObject jweObject = new JWEObject(header, new Payload(plainText));
+            jweObject.encrypt(new RSAEncrypter((RSAPublicKey) rsaUtil.getPublicKey()));
 
-        return jweObject.serialize();
+            return jweObject.serialize();
+        } catch (JOSEException e) {
+            throw new EncryptionException("Error al cifrar el mensaje con JWE", e);
+        }
     }
 
     /**
@@ -44,11 +49,14 @@ public class JWEUtil {
      *
      * @param jweToken token JWE serializado
      * @return texto plano original
-     * @throws Exception si el token es inválido o la llave privada no corresponde
      */
-    public String decrypt(String jweToken) throws Exception {
-        JWEObject jweObject = JWEObject.parse(jweToken);
-        jweObject.decrypt(new RSADecrypter((RSAPrivateKey) rsaUtil.getPrivateKey()));
-        return jweObject.getPayload().toString();
+    public String decrypt(String jweToken) {
+        try {
+            JWEObject jweObject = JWEObject.parse(jweToken);
+            jweObject.decrypt(new RSADecrypter(rsaUtil.getPrivateKey()));
+            return jweObject.getPayload().toString();
+        } catch (ParseException | JOSEException e) {
+            throw new EncryptionException("Error al descifrar el token JWE", e);
+        }
     }
 }

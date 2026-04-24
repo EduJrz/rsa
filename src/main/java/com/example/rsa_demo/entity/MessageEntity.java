@@ -16,6 +16,7 @@ public class MessageEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(columnDefinition = "TEXT")
     private String originalMessage;
 
     @Column(columnDefinition = "TEXT")

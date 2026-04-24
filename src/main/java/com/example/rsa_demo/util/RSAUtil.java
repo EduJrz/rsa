@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -28,7 +29,7 @@ public class RSAUtil {
      */
     public RSAUtil(
             @Value("${rsa.public-key-path}") String publicKeyPath,
-            @Value("${rsa.private-key-path}") String privateKeyPath) throws Exception {
+            @Value("${rsa.private-key-path}") String privateKeyPath) throws GeneralSecurityException, IOException {
 
         Path pubPath = Paths.get(publicKeyPath);
         Path privPath = Paths.get(privateKeyPath);
@@ -74,7 +75,7 @@ public class RSAUtil {
     /**
      * Lee un archivo PEM de clave pública
      */
-    private PublicKey loadPublicKey(Path path) throws Exception {
+    private PublicKey loadPublicKey(Path path) throws GeneralSecurityException, IOException {
         byte[] der = decodePem(Files.readString(path));
         return KeyFactory.getInstance("RSA")
                 .generatePublic(new X509EncodedKeySpec(der));
@@ -83,7 +84,7 @@ public class RSAUtil {
     /**
      * Lee un archivo PEM de clave privada.
      */
-    private PrivateKey loadPrivateKey(Path path) throws Exception {
+    private PrivateKey loadPrivateKey(Path path) throws GeneralSecurityException, IOException {
         byte[] der = decodePem(Files.readString(path));
         return KeyFactory.getInstance("RSA")
                 .generatePrivate(new PKCS8EncodedKeySpec(der));

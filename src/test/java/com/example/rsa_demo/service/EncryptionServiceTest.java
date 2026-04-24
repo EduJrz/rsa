@@ -32,13 +32,13 @@ class EncryptionServiceTest {
     private MessageRepository messageRepository;
 
     @InjectMocks
-    private EncryptionService encryptionService;
+    private EncryptionServiceImpl encryptionService;
 
     // ── encryptAndSave ───────────────────────────────────────────────────────
 
     @Test
     @DisplayName("encryptAndSave() cifra el texto y persiste la entidad en BD")
-    void encryptAndSave_shouldEncryptAndPersist() throws Exception {
+    void encryptAndSave_shouldEncryptAndPersist() {
         // Arrange
         String plainText = "Hola mundo";
         String fakeToken = "eyJ.abc.def.ghi.jkl";
@@ -50,7 +50,7 @@ class EncryptionServiceTest {
         when(messageRepository.save(any(MessageEntity.class))).thenReturn(savedEntity);
 
         // Act
-        EncryptResponse response = encryptionService.encryptAndSave(plainText);
+        EncryptResponse response = encryptionService.encryptAndSave(plainText, "direct");
 
         // Assert
         assertNotNull(response);
@@ -63,12 +63,12 @@ class EncryptionServiceTest {
 
     @Test
     @DisplayName("encryptAndSave() lanza ResponseStatusException cuando JWEUtil falla")
-    void encryptAndSave_shouldThrowWhenEncryptFails() throws Exception {
+    void encryptAndSave_shouldThrowWhenEncryptFails() {
         when(jweUtil.encrypt(any())).thenThrow(new RuntimeException("Error de cifrado simulado"));
 
         ResponseStatusException ex = assertThrows(
                 ResponseStatusException.class,
-                () -> encryptionService.encryptAndSave("texto")
+                () -> encryptionService.encryptAndSave("texto", "direct")
         );
 
         assertEquals(500, ex.getStatusCode().value(),
@@ -80,7 +80,7 @@ class EncryptionServiceTest {
 
     @Test
     @DisplayName("decryptById() encuentra la entidad, descifra y devuelve el texto original")
-    void decryptById_shouldDecryptAndReturnPlainText() throws Exception {
+    void decryptById_shouldDecryptAndReturnPlainText() {
         // Arrange
         String fakeToken = "eyJ.abc.def.ghi.jkl";
         String plainText = "Mensaje secreto";
@@ -103,7 +103,7 @@ class EncryptionServiceTest {
 
     @Test
     @DisplayName("decryptById() lanza ResponseStatusException 404 cuando el id no existe")
-    void decryptById_shouldThrow404WhenNotFound() throws Exception {
+    void decryptById_shouldThrow404WhenNotFound() {
         when(messageRepository.findById(99L)).thenReturn(Optional.empty());
 
         ResponseStatusException ex = assertThrows(
@@ -117,7 +117,7 @@ class EncryptionServiceTest {
 
     @Test
     @DisplayName("decryptById() lanza ResponseStatusException 500 cuando JWEUtil falla al descifrar")
-    void decryptById_shouldThrow500WhenDecryptFails() throws Exception {
+    void decryptById_shouldThrow500WhenDecryptFails() {
         String fakeToken = "eyJ.abc.def.ghi.jkl";
         MessageEntity entity = new MessageEntity("texto", fakeToken, LocalDateTime.now());
         entity.setId(1L);

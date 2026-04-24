@@ -11,12 +11,22 @@ public class EncryptResponse {
     @Schema(description = "Token JWE compacto (5 partes separadas por '.')", example = "eyJhbGciOiJSU0EtT0FFUC0yNTYiLCJlbmMiOiJBMjU2R0NNIn0...")
     private String encrypted;
 
+    @Schema(description = "Valor del header X-Source recibido por el microservicio (demuestra el filtrado del Gateway)",
+            example = "gateway")
+    private String receivedSource;
+
     public EncryptResponse() {
     }
 
     public EncryptResponse(Long id, String encrypted) {
         this.id = id;
         this.encrypted = encrypted;
+    }
+
+    public EncryptResponse(Long id, String encrypted, String receivedSource) {
+        this.id = id;
+        this.encrypted = encrypted;
+        this.receivedSource = receivedSource;
     }
 
     public Long getId() {
@@ -33,5 +43,13 @@ public class EncryptResponse {
 
     public void setEncrypted(String encrypted) {
         this.encrypted = encrypted;
+    }
+
+    public String getReceivedSource() {
+        return receivedSource;
+    }
+
+    public void setReceivedSource(String receivedSource) {
+        this.receivedSource = receivedSource;
     }
 }
